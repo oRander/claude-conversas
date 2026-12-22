@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+<title>Conversas do Claude</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <input id="busca" type="search" placeholder="Buscar em todas as conversas (Ctrl+F)" aria-label="Buscar em todas as conversas">
+  <div class="fonte" role="group" aria-label="Tamanho da letra">
+    <button id="menor" title="Diminuir a letra (Ctrl -)" aria-label="Diminuir a letra">A−</button>
+    <button id="maior" title="Aumentar a letra (Ctrl +)" aria-label="Aumentar a letra">A+</button>
+  </div>
+  <button id="tema">Modo escuro</button>
+  <button id="retomar" class="principal">Retomar de onde parei</button>
+</header>
+<nav id="projetos" aria-label="Projetos"></nav>
+<section id="lista" aria-label="Conversas"></section>
+<main id="leitor"></main>
+<footer>
+  <label><input type="checkbox" id="login"> Iniciar com o Windows, para lembrar o que estava aberto</label>
+  <span id="backup"></span>
+</footer>
+<dialog id="dlg">
+  <form method="dialog">
+    <h2>Retomar de onde parei</h2>
+    <p id="dlgTexto"></p>
+    <div id="dlgLista"></div>
+    <div class="acoes"><button value="nao">Cancelar</button><button value="sim" id="dlgSim" class="principal"></button></div>
+  </form>
+</dialog>
+<div id="aviso" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

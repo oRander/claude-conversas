@@ -1,0 +1,15 @@
+{
+  "name": "claude-conversas",
+  "productName": "Conversas do Claude",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Encontra, lê e reabre as conversas do Claude Code, separadas por projeto.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "44.13.3"
+  }
+}
