@@ -5,7 +5,8 @@ const el = (tag, props = {}, ...filhos) => {
   return n;
 };
 const { acao } = window.api;
-const TODAS = '*', SEM = '';
+const TODAS = '*', SEM = '', ARQUIVO = '|arquivadas'; // | não pode existir em nome de pasta
+const LONGA = 150e3;
 const POR_VEZ = 60;
 
 let dados = { conversas: [], projetos: [], retomar: [] };
@@ -19,6 +20,8 @@ function avisar(texto) {
 const tentar = async (fn) => { try { return await fn(); } catch (e) { avisar(e.message); } };
 
 const hora = (d) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const mil = (n) => (n < 1000 ? '' : `${Math.round(n / 1000)} mil tokens`);
+const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function dia(d) {
   const inicio = (x) => new Date(x).setHours(0, 0, 0, 0);
   const n = Math.round((inicio(Date.now()) - inicio(d)) / 864e5);
@@ -27,25 +30,35 @@ function dia(d) {
   return new Date(d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-// Só negrito, código e títulos; sempre como texto, nunca como HTML.
+function emLinha(texto) {
+  return pedacos(texto).map((p) => {
+    if (p.tipo === 'texto') return p.texto;
+    if (p.tipo === 'link') return el('a', { href: '#', textContent: p.texto, title: p.url, onclick: (e) => { e.preventDefault(); tentar(() => acao('abrirLink', p.url)); } });
+    return el(p.tipo, {}, ...(p.tipo === 'strong' ? emLinha(p.texto) : [p.texto]));
+  });
+}
+
 function formatar(texto) {
-  return texto.split(/(```[\s\S]*?```|`[^`\n]+`|\*\*[^*\n]+\*\*|^#{1,4} .+$)/m).filter(Boolean).map((p) => {
-    if (p.startsWith('```') && p.length > 6) return el('pre', { textContent: p.slice(3, -3).replace(/^\w*\n/, '').trimEnd() });
-    if (/^`[^`]+`$/.test(p)) return el('code', { textContent: p.slice(1, -1) });
-    if (/^\*\*[^*]+\*\*$/.test(p)) return el('strong', { textContent: p.slice(2, -2) });
-    if (/^#{1,4} .+$/.test(p)) return el('strong', { textContent: p.replace(/^#+ /, '') });
-    return p;
+  return blocos(texto).map((b) => {
+    if (b.tipo === 'codigo') return el('pre', { textContent: b.texto });
+    if (b.tipo === 'titulo') return el('h3', {}, ...emLinha(b.texto));
+    if (b.tipo === 'linha') return el('hr');
+    if (b.tipo === 'lista') return el('ul', {}, ...b.itens.map((i) => el('li', { className: 'n' + i.nivel }, el('span', { textContent: i.marca }), el('div', {}, ...emLinha(i.texto)))));
+    if (b.tipo === 'tabela') return el('div', { className: 'tabela' }, el('table', {}, ...b.linhas.map((l, n) => el('tr', {}, ...l.map((c) => el(n ? 'td' : 'th', {}, ...emLinha(c)))))));
+    return el('p', {}, ...emLinha(b.texto));
   });
 }
 
 function visiveis() {
   return dados.conversas.filter((c) =>
-    (filtro === TODAS || (c.projeto || SEM) === filtro) && (!achados || c.id in achados));
+    (filtro === ARQUIVO ? c.arquivada : (filtro === TODAS || (c.projeto || SEM) === filtro) && (!c.arquivada || achados)) &&
+    (!achados || c.id in achados)).sort((a, b) => b.fixada - a.fixada);
 }
 
 function desenharProjetos() {
   const conta = {};
-  const base = achados ? dados.conversas.filter((c) => c.id in achados) : dados.conversas;
+  const arquivadas = dados.conversas.filter((c) => c.arquivada).length;
+  const base = dados.conversas.filter((c) => (achados ? c.id in achados : !c.arquivada));
   for (const c of base) conta[c.projeto || SEM] = (conta[c.projeto || SEM] || 0) + 1;
   const botao = (valor, nome, n) => {
     const b = el('button', { onclick: () => { filtro = valor; $('lista').scrollTop = 0; desenhar(); acompanhar(); } }, el('span', { textContent: nome }), el('span', { textContent: n || '' }));
@@ -54,30 +67,31 @@ function desenharProjetos() {
   };
   // Projetos com conversa mais recente primeiro; os sem conversa vão para o fim.
   const recente = {};
-  for (const c of dados.conversas) if (c.projeto) recente[c.projeto] ??= c.mtime;
+  for (const c of dados.conversas) if (c.projeto && !c.arquivada) recente[c.projeto] ??= c.mtime;
   const nomes = dados.projetos.filter((p) => recente[p] || filtro === p).sort((a, b) => (recente[b] || 0) - (recente[a] || 0));
   const outros = dados.projetos.filter((p) => !nomes.includes(p));
   $('projetos').replaceChildren(
     botao(TODAS, 'Todas', base.length), ...nomes.map((p) => botao(p, p, conta[p])), botao(SEM, 'Sem projeto', conta[SEM]),
+    ...(arquivadas || filtro === ARQUIVO ? [botao(ARQUIVO, 'Arquivadas', arquivadas)] : []),
     ...(outros.length ? [el('hr'), ...outros.map((p) => botao(p, p, 0))] : []));
 }
 
 function desenharLista() {
   const itens = visiveis(), nos = [];
-  if (filtro !== TODAS && filtro !== SEM) {
+  if (![TODAS, SEM, ARQUIVO].includes(filtro)) {
     nos.push(el('div', { className: 'acoes' },
       el('button', { textContent: 'Nova conversa', title: 'Abre o Claude já na pasta do projeto', onclick: () => tentar(() => acao('novaConversa', filtro)) }),
       el('button', { textContent: 'Abrir pasta', onclick: () => tentar(() => acao('abrirPasta', filtro)) })));
   }
   let ultimo;
   for (const c of itens) {
-    const d = dia(c.mtime);
+    const d = c.fixada ? 'Fixadas' : dia(c.mtime);
     if (d !== ultimo) nos.push(el('h2', { textContent: ultimo = d }));
     const situacao = c.aberta ? el('span', { className: 'viva', textContent: ' · aberta agora' }) : c.soBackup ? ' · só no backup' : null;
     const b = el('button', { className: 'item', onclick: () => abrir(c.id) },
       el('strong', { textContent: c.titulo }),
-      el('p', { textContent: (achados && achados[c.id]) || c.ultima }),
-      el('small', {}, `${hora(c.mtime)}${filtro === TODAS && c.projeto ? ' · ' + c.projeto : ''}`, situacao));
+      el('p', { textContent: (achados && achados[c.id].trecho) || c.ultima }),
+      el('small', {}, `${c.fixada ? dia(c.mtime) + ', ' : ''}${hora(c.mtime)}${[TODAS, ARQUIVO].includes(filtro) && c.projeto ? ' · ' + c.projeto : ''}${c.contexto >= LONGA ? ' · longa' : ''}${c.arquivada && filtro !== ARQUIVO ? ' · arquivada' : ''}`, situacao));
     if (c.id === atual) b.setAttribute('aria-current', 'true');
     nos.push(b);
   }
@@ -121,19 +135,75 @@ async function abrir(id) {
     const de = Math.max(0, ate - POR_VEZ), altura = $('leitor').scrollHeight;
     mais.after(...mensagens.slice(de, ate).map(fala));
     ate = de;
+    destacar();
     mais.hidden = de === 0;
     $('leitor').scrollTop += $('leitor').scrollHeight - altura;
   };
   mais.onclick = carregar;
   falas.append(mais);
   $('leitor').replaceChildren(
-    el('div', { className: 'topo' }, el('h1', { textContent: c.titulo }),
-      el('p', { className: 'quando', textContent: `Última mensagem: ${dia(c.mtime)}, ${hora(c.mtime)}` }),
+    el('div', { className: 'topo' }, el('h1', { textContent: c.titulo, title: 'Clique duas vezes para renomear', ondblclick: () => renomear(c) }),
+      el('p', { className: 'quando', textContent: `Última mensagem: ${dia(c.mtime)}, ${hora(c.mtime)}${mil(c.contexto) && ' · ' + mil(c.contexto)}${c.contexto >= LONGA ? '. Conversa longa: reabrir gasta mais do seu limite.' : ''}` }),
       el('div', { className: 'acoes' },
-        el('button', { className: 'principal', textContent: c.aberta ? 'Já está aberta' : 'Continuar esta conversa', disabled: c.aberta, onclick: () => continuar([id]) }), escolha)),
+        el('button', { className: 'principal', textContent: c.aberta ? 'Já está aberta' : 'Continuar esta conversa', disabled: c.aberta, onclick: () => continuar([id]) }), escolha,
+        el('button', { textContent: c.fixada ? 'Desafixar' : 'Fixar', onclick: () => marcar(id, { fixada: !c.fixada }) }),
+        el('button', { textContent: 'Renomear', onclick: () => renomear(c) }),
+        el('button', { textContent: c.arquivada ? 'Desarquivar' : 'Arquivar', onclick: () => marcar(id, { arquivada: !c.arquivada }) }))),
     falas);
-  carregar();
+  const alvo = achados?.[id]?.mensagem ?? null;
+  do carregar(); while (alvo !== null && ate > alvo);
   $('leitor').scrollTop = $('leitor').scrollHeight;
+  if (alvo !== null) irPara(falas.querySelectorAll('.fala')[alvo - ate]);
+}
+
+// Marca as palavras buscadas sem mexer no texto da página.
+function trechos(raiz) {
+  const palavras = semAcento($('busca').value).split(/\s+/).filter(Boolean), res = [];
+  if (!achados || !raiz) return res;
+  const nos = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  while (nos.nextNode()) {
+    const no = nos.currentNode, t = semAcento(no.data);
+    if (t.length !== no.data.length) continue; // posições não bateriam
+    for (const p of palavras) {
+      for (let i = t.indexOf(p); i >= 0; i = t.indexOf(p, i + p.length)) {
+        const r = new Range();
+        r.setStart(no, i); r.setEnd(no, i + p.length);
+        res.push(r);
+      }
+    }
+  }
+  return res;
+}
+const destacar = () => CSS.highlights.set('busca', new Highlight(...[...document.querySelectorAll('.fala')].flatMap(trechos)));
+function irPara(fala) {
+  if (!fala) return;
+  const y = (trechos(fala)[0] || fala).getBoundingClientRect().top;
+  $('leitor').scrollTop += y - $('leitor').getBoundingClientRect().top - document.querySelector('.topo').offsetHeight - 60;
+}
+
+const marcar = (id, mudanca) => tentar(async () => {
+  dados = await acao('marcar', id, mudanca);
+  desenhar();
+  if (mudanca.arquivada) avisar('Arquivada. Ela continua na busca e em "Arquivadas".');
+  if (visiveis().some((c) => c.id === id)) abrir(id); else acompanhar();
+});
+
+function renomear(c) {
+  const h1 = document.querySelector('.topo h1');
+  if (!h1) return;
+  const campo = el('input', { className: 'nome', value: c.titulo, maxLength: 120, title: 'Enter salva, Esc cancela, vazio volta ao título automático' });
+  campo.setAttribute('aria-label', 'Novo nome da conversa');
+  let feito = false;
+  const fim = (salvar) => {
+    if (feito) return;
+    feito = true;
+    if (salvar && campo.value.trim() !== c.titulo) marcar(c.id, { titulo: campo.value });
+    else campo.replaceWith(h1);
+  };
+  campo.onkeydown = (e) => { if (e.key === 'Enter') fim(true); if (e.key === 'Escape') fim(false); };
+  campo.onblur = () => fim(true);
+  h1.replaceWith(campo);
+  campo.select();
 }
 
 async function continuar(ids) {
@@ -148,6 +218,7 @@ function receber(novo) {
   dados = novo;
   $('login').checked = novo.iniciaComWindows;
   $('backup').textContent = novo.ultimoBackup ? `Backup feito às ${hora(novo.ultimoBackup)}` : 'Fazendo backup…';
+  $('raiz').title = `Agora: ${novo.raiz}. Clique para trocar.`;
   $('retomar').disabled = !novo.retomar.length;
   desenhar();
 }
@@ -165,11 +236,13 @@ $('retomar').onclick = () => {
   const caixas = dados.retomar.map(({ id, marcada }) => {
     const c = dados.conversas.find((x) => x.id === id);
     return el('label', {}, el('input', { type: 'checkbox', value: id, checked: marcada }),
-      el('span', {}, c.titulo, el('small', { textContent: `${dia(c.mtime)}, ${hora(c.mtime)}${c.projeto ? ' · ' + c.projeto : ''}` })));
+      el('span', {}, c.titulo, el('small', { textContent: `${dia(c.mtime)}, ${hora(c.mtime)}${c.projeto ? ' · ' + c.projeto : ''}${mil(c.contexto) && ' · ' + mil(c.contexto)}` })));
   });
   $('dlgLista').replaceChildren(...caixas);
   const contar = () => {
-    const n = $('dlgLista').querySelectorAll(':checked').length;
+    const ids = [...$('dlgLista').querySelectorAll(':checked')].map((x) => x.value), n = ids.length;
+    const soma = dados.conversas.filter((c) => ids.includes(c.id)).reduce((t, c) => t + c.contexto, 0);
+    $('dlgPeso').textContent = n && mil(soma) ? `Reabrir ${n > 1 ? 'todas' : 'esta'} relê cerca de ${mil(soma)}, e isso conta no seu limite.` : '';
     $('dlgSim').textContent = n ? `Reabrir ${n}` : 'Reabrir';
     $('dlgSim').disabled = !n;
   };
@@ -207,9 +280,11 @@ $('busca').oninput = () => {
     const t = $('busca').value.trim();
     achados = t ? await acao('buscar', t) : null;
     desenhar();
-    acompanhar();
+    if (achados && atual in achados) abrir(atual); // vai ao trecho encontrado
+    else { acompanhar(); destacar(); }
   }), 180);
 };
+$('raiz').onclick = () => tentar(async () => { receber(await acao('escolherRaiz')); acompanhar(); });
 $('login').onchange = () => tentar(async () => { $('login').checked = await acao('iniciarComWindows', $('login').checked); });
 addEventListener('keydown', (e) => { if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); $('busca').select(); } });
 addEventListener('focus', recarregar);

@@ -1,15 +1,38 @@
 {
   "name": "claude-conversas",
   "productName": "Conversas do Claude",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Encontra, lê e reabre as conversas do Claude Code, separadas por projeto.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test"
+    "test": "node --test",
+    "instalador": "npx electron-builder@26 --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "44.13.3"
+  },
+  "author": "oRander",
+  "build": {
+    "appId": "rander.claude-conversas",
+    "productName": "Conversas do Claude",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "ui/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "ui/icone.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "artifactName": "Conversas-do-Claude-${version}.${ext}"
+    }
   }
 }

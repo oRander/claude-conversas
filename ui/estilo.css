@@ -77,3 +77,26 @@ header { flex-wrap: wrap; }
 #busca { min-width: 12rem; }
 .topo h1 { margin-bottom: 2px; }
 .quando { margin: 0 0 10px; color: var(--fraca); font-size: .857rem; }
+
+.fala p { margin: 0; white-space: pre-wrap; }
+.fala > * + * { margin-top: 9px; }
+.fala b + * { margin-top: 0; }
+.fala { white-space: normal; }
+.fala h3 { font-size: 1.07rem; margin-bottom: 0; }
+.fala hr { border: 0; border-top: 1px solid var(--linha); }
+.fala ul { list-style: none; padding: 0; margin-bottom: 0; }
+.fala li { display: flex; gap: 8px; margin-top: 3px; }
+.fala li > span { color: var(--fraca); flex: none; }
+.fala li > div { min-width: 0; white-space: pre-wrap; }
+.n1 { margin-left: 20px; } .n2 { margin-left: 40px; } .n3 { margin-left: 60px; } .n4 { margin-left: 80px; }
+.fala a { color: var(--acento); }
+.tabela { overflow-x: auto; }
+table { border-collapse: collapse; }
+th, td { border-bottom: 1px solid var(--linha); padding: 5px 14px 5px 0; text-align: left; vertical-align: top; }
+::highlight(busca) { background-color: light-dark(#ffe08a, #7a5b00); color: light-dark(#17211f, #ffffff); }
+.nome { width: 100%; font: 600 1.43rem/1.25 "Segoe UI Variable Display", "Segoe UI", sans-serif; color: inherit; background: var(--fundo); border: 1px solid var(--acento); border-radius: 6px; padding: 3px 8px; margin-bottom: 6px; }
+.direita { display: flex; gap: 14px; align-items: center; }
+.discreto { border: 0; background: none; padding: 0; color: inherit; text-decoration: underline; }
+#dlgPeso:empty { display: none; }
+footer { flex-wrap: wrap; gap: 2px 14px; }
+@media (max-height: 620px) { .topo { position: static; } }

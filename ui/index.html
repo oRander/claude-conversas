@@ -21,17 +21,19 @@
 <main id="leitor"></main>
 <footer>
   <label><input type="checkbox" id="login"> Iniciar com o Windows, para lembrar o que estava aberto</label>
-  <span id="backup"></span>
+  <span class="direita"><button id="raiz" class="discreto" >Pasta dos projetos</button> <span id="backup"></span></span>
 </footer>
 <dialog id="dlg">
   <form method="dialog">
     <h2>Retomar de onde parei</h2>
     <p id="dlgTexto"></p>
     <div id="dlgLista"></div>
+    <p id="dlgPeso"></p>
     <div class="acoes"><button value="nao">Cancelar</button><button value="sim" id="dlgSim" class="principal"></button></div>
   </form>
 </dialog>
 <div id="aviso" role="status"></div>
+<script src="formatar.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

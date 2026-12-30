@@ -11,13 +11,17 @@ Quem usa o Claude Code em vários terminais conhece o problema: você desliga o 
 - **Separa por projeto.** Descobre o projeto pelos arquivos usados na conversa, mesmo que o terminal tenha sido aberto em outra pasta. Dá para corrigir na mão.
 - **Continua uma conversa.** Abre uma aba do PowerShell com o Claude naquela conversa.
 - **Retoma de onde você parou.** Reabre várias conversas de uma vez, uma por aba.
-- **Busca em tudo.** Procura no texto de todas as conversas, com ou sem acento.
+- **Busca em tudo.** Procura no texto de todas as conversas, com ou sem acento, e leva direto ao trecho, com a palavra destacada.
+- **Organiza.** Fixe as conversas importantes, renomeie e arquive o que não quer ver na lista. Nada é apagado.
+- **Avisa quando a conversa é longa.** Mostra o tamanho em tokens antes de reabrir, para você poupar seu limite.
 - **Faz backup.** Copia as conversas a cada 15 minutos enquanto está aberto. O que o Claude Code apagar continua na cópia.
 - **Modo escuro e tamanho da letra.** `Ctrl +`, `Ctrl −` e `Ctrl 0` também funcionam.
 
 ![O mesmo app no modo escuro](docs/escuro.png)
 
 ## Como instalar
+
+### Pelo código
 
 Você precisa do Windows, com [Node.js](https://nodejs.org), [Windows Terminal](https://aka.ms/terminal) e Claude Code instalados. O app foi testado no Windows 11 com Node 26.
 
@@ -29,26 +33,31 @@ node node_modules/electron/install.js
 npm start
 ```
 
-### Onde ficam seus projetos
-
-O app procura projetos em `D:\Projetos` e nas pastas da raiz do mesmo disco. Para usar outra pasta, defina a variável antes de abrir:
+### Gerar um instalador
 
 ```powershell
-$env:CONVERSAS_RAIZ = "C:\meus-projetos"
-npm start
+npm run instalador
 ```
+
+O `.exe` sai na pasta `dist/`. Ele não tem assinatura digital, então o Windows pode mostrar um aviso ao abrir.
+
+### Onde ficam seus projetos
+
+Clique em **Pasta dos projetos**, no rodapé, e escolha a sua. O padrão é `D:\Projetos`; se ela não existir, é a sua pasta de usuário.
+
+Se preferir, use variáveis de ambiente:
 
 | Variável | Para que serve | Padrão |
 |---|---|---|
-| `CONVERSAS_RAIZ` | Pasta onde ficam os projetos | `D:\Projetos` |
-| `CONVERSAS_DADOS` | Onde guardar backup, índice e configuração | `dados`, dentro do app |
+| `CONVERSAS_RAIZ` | Pasta onde ficam os projetos | A escolhida no app |
+| `CONVERSAS_DADOS` | Onde guardar backup, índice e configuração | `dados`, dentro do app; pelo instalador, `%APPDATA%\Conversas do Claude` |
 | `CLAUDE_CONFIG_DIR` | Pasta do Claude Code | `.claude`, na pasta do usuário |
 
 ## Privacidade
 
 O app não envia suas conversas para a internet. Ele só lê os arquivos que o Claude Code já grava no seu PC.
 
-O backup fica na pasta `dados/`, **sem criptografia**. Conversas podem conter senhas e tokens, então não compartilhe essa pasta. Ela já está no `.gitignore`.
+O backup fica na pasta de dados do app, **sem criptografia**. Conversas podem conter senhas e tokens, então não compartilhe essa pasta. A `dados/` já está no `.gitignore`.
 
 As imagens acima usam conversas inventadas.
 
