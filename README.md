@@ -21,6 +21,12 @@ Quem usa o Claude Code em vários terminais conhece o problema: você desliga o 
 
 ## Como instalar
 
+### Pelo instalador
+
+Baixe o `.exe` na [página da última versão](https://github.com/oRander/claude-conversas/releases/latest) e abra. A instalação leva cerca de um minuto. Você também precisa do [Windows Terminal](https://aka.ms/terminal) e do Claude Code.
+
+O instalador não tem assinatura digital, então o Windows pode mostrar o aviso "O Windows protegeu o computador". Para continuar, clique em **Mais informações** e em **Executar assim mesmo**. Se preferir, use o app pelo código, abaixo.
+
 ### Pelo código
 
 Você precisa do Windows, com [Node.js](https://nodejs.org), [Windows Terminal](https://aka.ms/terminal) e Claude Code instalados. O app foi testado no Windows 11 com Node 26.
