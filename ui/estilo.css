@@ -75,3 +75,5 @@ header button { white-space: nowrap; }
 .fonte button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
 header { flex-wrap: wrap; }
 #busca { min-width: 12rem; }
+.topo h1 { margin-bottom: 2px; }
+.quando { margin: 0 0 10px; color: var(--fraca); font-size: .857rem; }

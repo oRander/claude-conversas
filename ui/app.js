@@ -48,7 +48,7 @@ function desenharProjetos() {
   const base = achados ? dados.conversas.filter((c) => c.id in achados) : dados.conversas;
   for (const c of base) conta[c.projeto || SEM] = (conta[c.projeto || SEM] || 0) + 1;
   const botao = (valor, nome, n) => {
-    const b = el('button', { onclick: () => { filtro = valor; desenhar(); } }, el('span', { textContent: nome }), el('span', { textContent: n || '' }));
+    const b = el('button', { onclick: () => { filtro = valor; $('lista').scrollTop = 0; desenhar(); acompanhar(); } }, el('span', { textContent: nome }), el('span', { textContent: n || '' }));
     if (filtro === valor) b.setAttribute('aria-current', 'true');
     return b;
   };
@@ -87,7 +87,21 @@ function desenharLista() {
 
 const desenhar = () => { desenharProjetos(); desenharLista(); };
 
+function esvaziarLeitor(texto) {
+  $('leitor').replaceChildren(el('p', { className: 'vazio', textContent: texto }));
+}
+
+// O leitor nunca mostra uma conversa fora da lista: senão "Continuar" abriria a conversa errada.
+function acompanhar() {
+  const itens = visiveis();
+  if (atual && itens.some((c) => c.id === atual)) return;
+  if (itens.length && (filtro !== TODAS || achados)) { abrir(itens[0].id); return; }
+  atual = null;
+  esvaziarLeitor(itens.length ? 'Escolha uma conversa para ler o histórico e continuar de onde parou.' : 'Nenhuma conversa para mostrar aqui.');
+}
+
 async function abrir(id) {
+  if (atual !== id) esvaziarLeitor('Abrindo a conversa…'); // tira já o "Continuar" da anterior
   atual = id;
   desenharLista();
   const c = dados.conversas.find((x) => x.id === id);
@@ -96,7 +110,7 @@ async function abrir(id) {
   const escolha = el('select', { title: 'Projeto desta conversa' }, el('option', { value: '', textContent: 'Sem projeto' }),
     ...dados.projetos.map((p) => el('option', { value: p, textContent: p })));
   escolha.value = c.projeto || '';
-  escolha.onchange = () => tentar(async () => { dados = await acao('definirProjeto', id, escolha.value); desenhar(); });
+  escolha.onchange = () => tentar(async () => { dados = await acao('definirProjeto', id, escolha.value); desenhar(); acompanhar(); });
 
   const falas = el('div', { className: 'falas' });
   let ate = mensagens.length;
@@ -114,8 +128,9 @@ async function abrir(id) {
   falas.append(mais);
   $('leitor').replaceChildren(
     el('div', { className: 'topo' }, el('h1', { textContent: c.titulo }),
+      el('p', { className: 'quando', textContent: `Última mensagem: ${dia(c.mtime)}, ${hora(c.mtime)}` }),
       el('div', { className: 'acoes' },
-        el('button', { className: 'principal', textContent: c.aberta ? 'Já está aberta' : 'Continuar', disabled: c.aberta, onclick: () => continuar([id]) }), escolha)),
+        el('button', { className: 'principal', textContent: c.aberta ? 'Já está aberta' : 'Continuar esta conversa', disabled: c.aberta, onclick: () => continuar([id]) }), escolha)),
     falas);
   carregar();
   $('leitor').scrollTop = $('leitor').scrollHeight;
@@ -192,6 +207,7 @@ $('busca').oninput = () => {
     const t = $('busca').value.trim();
     achados = t ? await acao('buscar', t) : null;
     desenhar();
+    acompanhar();
   }), 180);
 };
 $('login').onchange = () => tentar(async () => { $('login').checked = await acao('iniciarComWindows', $('login').checked); });
@@ -199,6 +215,6 @@ addEventListener('keydown', (e) => { if (e.ctrlKey && e.key.toLowerCase() === 'f
 addEventListener('focus', recarregar);
 window.api.aoMudar(recarregar);
 
-$('leitor').replaceChildren(el('p', { className: 'vazio', textContent: 'Escolha uma conversa para ler o histórico e continuar de onde parou.' }));
+esvaziarLeitor('Escolha uma conversa para ler o histórico e continuar de onde parou.');
 $('lista').replaceChildren(el('p', { className: 'vazio', textContent: 'Lendo suas conversas…' }));
 tentar(async () => receber(await acao('estado')));
